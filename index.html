@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thời Gian Biểu Trong Tuần — Mẫu 3 Vũ Trụ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #111834 0%, #070b1a 65%, #040712 100%);
+      font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #fffdf5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Pixel-locked 16:9 stage matching exact 2720 x 1530 Mẫu 3 image */
+    .stage {
+      position: relative;
+      width: min(100vw, calc(100dvh * 16 / 9));
+      height: min(100dvh, calc(100vw * 9 / 16));
+      aspect-ratio: 16 / 9;
+      container-type: inline-size;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
+    }
+
+    .bg-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .bg-layer.hidden {
+      opacity: 0;
+    }
+
+    /* ===== SHARED BLENDED MOONLIGHT TEXT GRADIENT (MẪU 3) ===== */
+    .moon-gradient-text {
+      background: linear-gradient(135deg, #ffeaa8 0%, #fffaf0 48%, #dfd4ff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 1px 3px rgba(5, 8, 22, 0.85))
+              drop-shadow(0 0 0.5cqw rgba(255, 238, 176, 0.28));
+    }
+
+    /* ===== HEADER PILL 1: WEEK SWITCHER (< Tuần XX · DD/MM – DD/MM >) ===== */
+    .week-pill-nav {
+      position: absolute;
+      top: 18.105%;
+      height: 5.424%;
+      left: 36.360%;
+      width: 27.280%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+    }
+
+    .nav-btn {
+      width: 14.5%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-radius: 999px;
+      transition: background 0.18s ease, box-shadow 0.18s ease;
+      outline: none;
+    }
+
+    .nav-btn:hover {
+      background: radial-gradient(circle, rgba(250, 224, 158, 0.22) 0%, rgba(250, 224, 158, 0) 72%);
+    }
+
+    .nav-btn:active {
+      background: radial-gradient(circle, rgba(250, 224, 158, 0.34) 0%, rgba(250, 224, 158, 0) 72%);
+    }
+
+    .week-label {
+      flex: 1;
+      text-align: center;
+      font-size: 1.63cqw;
+      font-weight: 500;
+      letter-spacing: 0.015em;
+      white-space: nowrap;
+      pointer-events: none;
+      padding-bottom: 0.06cqw;
+    }
+
+    /* ===== HEADER PILL 2: REAL-TIME CLOCK & TODAY JUMP (✦ HH:MM · Hôm nay) ===== */
+    .today-pill {
+      position: absolute;
+      top: 18.105%;
+      height: 5.424%;
+      left: 64.743%;
+      width: 13.786%;
+      border: none;
+      background: transparent;
+      border-radius: 999px;
+      cursor: pointer;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-left: 2.35cqw;
+      padding-right: 0.65cqw;
+      padding-bottom: 0.08cqw;
+      font-family: inherit;
+      font-size: 1.35cqw;
+      font-weight: 500;
+      letter-spacing: 0.012em;
+      white-space: nowrap;
+      transition: background 0.18s ease, box-shadow 0.18s ease;
+      outline: none;
+    }
+
+    .today-pill:hover {
+      background: rgba(248, 220, 154, 0.11);
+      box-shadow: inset 0 0 0.9cqw rgba(248, 220, 154, 0.28);
+    }
+
+    .today-pill.away {
+      box-shadow: inset 0 0 0.8cqw rgba(255, 236, 170, 0.26);
+    }
+
+    /* ===== REAL-TIME COLUMN & ROW HIGHLIGHTS ===== */
+    .day-highlight {
+      position: absolute;
+      top: 26.86%;
+      height: 7.98%;
+      pointer-events: none;
+      z-index: 4;
+      border-radius: 0.25cqw;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background: linear-gradient(
+        180deg,
+        rgba(250, 220, 150, 0.04) 0%,
+        rgba(250, 220, 150, 0.18) 100%
+      );
+      box-shadow: inset 0 -0.18cqw 0 rgba(252, 224, 156, 0.78),
+                  inset 0 0 1.2cqw rgba(250, 218, 146, 0.2);
+    }
+
+    .day-highlight.active {
+      opacity: 1;
+    }
+
+    .period-highlight {
+      position: absolute;
+      left: 6.32%;
+      width: 10.82%;
+      pointer-events: none;
+      z-index: 4;
+      border-radius: 0.25cqw;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background: linear-gradient(
+        90deg,
+        rgba(250, 220, 150, 0.04) 0%,
+        rgba(250, 220, 150, 0.16) 100%
+      );
+      box-shadow: inset -0.16cqw 0 0 rgba(252, 224, 156, 0.72),
+                  inset 0 0 1.2cqw rgba(250, 218, 146, 0.18);
+    }
+
+    .period-highlight.active {
+      opacity: 1;
+    }
+
+    /* ===== 21 INTERACTIVE SCHEDULE CELLS ===== */
+    .cell-slot {
+      position: absolute;
+      z-index: 6;
+      padding: 2.05cqw 1.05cqw 1.15cqw 1.05cqw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: text;
+    }
+
+    .cell-glow {
+      position: absolute;
+      inset: 1.05cqw 0.52cqw 0.68cqw 0.52cqw;
+      border-radius: 1.05cqw;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .cell-slot:hover .cell-glow {
+      opacity: 1;
+      background: rgba(248, 222, 166, 0.045);
+      box-shadow: inset 0 0 0.85cqw rgba(248, 222, 166, 0.22);
+    }
+
+    .cell-slot.editing .cell-glow {
+      opacity: 1;
+      background: rgba(248, 222, 166, 0.075);
+      box-shadow: inset 0 0 1.15cqw rgba(252, 226, 162, 0.36),
+                  0 0 0.8cqw rgba(252, 226, 162, 0.22);
+    }
+
+    .cell-slot.is-now .cell-glow {
+      opacity: 1;
+      background: rgba(250, 218, 146, 0.08);
+      border: 1.5px solid rgba(252, 226, 162, 0.62);
+      box-shadow: inset 0 0 1.35cqw rgba(252, 224, 152, 0.34),
+                  0 0 1.1cqw rgba(252, 224, 152, 0.28);
+      animation: nowPulse 3.2s ease-in-out infinite;
+    }
+
+    @keyframes nowPulse {
+      0%, 100% {
+        box-shadow: inset 0 0 1.2cqw rgba(252, 224, 152, 0.3),
+                    0 0 0.85cqw rgba(252, 224, 152, 0.22);
+      }
+      50% {
+        box-shadow: inset 0 0 1.65cqw rgba(252, 224, 152, 0.46),
+                    0 0 1.35cqw rgba(252, 224, 152, 0.38);
+      }
+    }
+
+    /* Blended Moonlight gradient display layer when not actively typing */
+    .cell-display {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-height: 100%;
+      overflow-y: auto;
+      font-family: inherit;
+      font-size: 1.16cqw;
+      line-height: 1.42;
+      font-weight: 500;
+      letter-spacing: 0.008em;
+      text-align: center;
+      white-space: pre-wrap;
+      word-break: break-word;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(246, 218, 154, 0.32) transparent;
+    }
+
+    .cell-slot.editing .cell-display {
+      display: none;
+    }
+
+    /* Active textarea shown smoothly while editing */
+    .cell-input {
+      display: none;
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: auto;
+      max-height: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: #fff7dc;
+      font-family: inherit;
+      font-size: 1.16cqw;
+      line-height: 1.42;
+      font-weight: 500;
+      letter-spacing: 0.008em;
+      text-align: center;
+      text-shadow: 0 1px 4px rgba(6, 10, 28, 0.88), 0 0 0.45cqw rgba(255, 240, 180, 0.22);
+      caret-color: #ffeaa8;
+      user-select: text;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(246, 218, 154, 0.32) transparent;
+    }
+
+    .cell-slot.editing .cell-input {
+      display: block;
+    }
+
+    .cell-display::-webkit-scrollbar,
+    .cell-input::-webkit-scrollbar {
+      width: 4px;
+    }
+    .cell-display::-webkit-scrollbar-track,
+    .cell-input::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .cell-display::-webkit-scrollbar-thumb,
+    .cell-input::-webkit-scrollbar-thumb {
+      background: rgba(246, 218, 154, 0.3);
+      border-radius: 999px;
+    }
+
+    .save-toast {
+      position: absolute;
+      left: 6.4%;
+      bottom: 2.6%;
+      font-size: 0.78cqw;
+      color: rgba(246, 224, 172, 0.72);
+      letter-spacing: 0.02em;
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+      z-index: 12;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    }
+
+    .save-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <main class="stage" id="stage" aria-label="Thời gian biểu trong tuần">
+    <img id="bgA" class="bg-layer" alt="Mẫu 3 Vũ Trụ" />
+    <img id="bgB" class="bg-layer hidden" alt="" aria-hidden="true" />
+
+    <!-- Left Pill: Week Switcher -->
+    <div class="week-pill-nav">
+      <button type="button" class="nav-btn" id="prevWeekBtn" title="Tuần trước (←)" aria-label="Tuần trước"></button>
+      <div class="week-label moon-gradient-text" id="weekLabel">Tuần -- · --/-- – --/--</div>
+      <button type="button" class="nav-btn" id="nextWeekBtn" title="Tuần sau (→)" aria-label="Tuần sau"></button>
+    </div>
+
+    <!-- Right Pill: Live Clock + Jump to Today -->
+    <button type="button" class="today-pill" id="todayPill" title="Quay về tuần hiện tại">
+      <span id="clockText" class="moon-gradient-text">--:-- · Hôm nay</span>
+    </button>
+
+    <!-- Real-time Day Header & Period Row Highlights -->
+    <div id="dayHighlight" class="day-highlight"></div>
+    <div id="periodHighlight" class="period-highlight"></div>
+
+    <!-- 21 Interactive Cells Container -->
+    <div id="cellsLayer"></div>
+
+    <div class="save-toast" id="saveToast">✦ Đã tự động lưu</div>
+  </main>
+
+  <script>
+    const WEEK_IMAGES = [
+      "./images/mau3_tuan_1.png",
+      "./images/mau3_tuan_2.png",
+      "./images/mau3_tuan_3.png",
+      "./images/mau3_tuan_4.png",
+      "./images/mau3_tuan_5.png",
+      "./images/mau3_tuan_6.png",
+      "./images/mau3_tuan_7.png"
+    ];
+    const STORAGE_KEY = "mau3_cosmic_weekly_schedule_v1";
+
+    const X_DIVS = [17.2059, 28.0882, 39.0441, 50.0000, 60.8824, 71.8382, 82.7574, 93.6765];
+    const Y_DIVS = [34.9020, 53.4641, 71.8954, 90.3268];
+
+    const DAY_NAMES = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ Nhật"];
+    const PERIOD_NAMES = ["Sáng", "Chiều", "Tối"];
+
+    let weekOffset = 0;
+    let activeBg = "A";
+    let saveTimer = null;
+    let store = loadStore();
+
+    const bgA = document.getElementById("bgA");
+    const bgB = document.getElementById("bgB");
+    const weekLabel = document.getElementById("weekLabel");
+    const todayPill = document.getElementById("todayPill");
+    const clockText = document.getElementById("clockText");
+    const dayHighlight = document.getElementById("dayHighlight");
+    const periodHighlight = document.getElementById("periodHighlight");
+    const cellsLayer = document.getElementById("cellsLayer");
+    const saveToast = document.getElementById("saveToast");
+
+    const cellElements = []; // [row][col] -> { slot, display, input }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function persistStore() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      } catch {}
+    }
+
+    function flashSaved() {
+      saveToast.classList.add("show");
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => saveToast.classList.remove("show"), 1300);
+    }
+
+    function getMondayOfWeek(baseDate, offsetWeeks) {
+      const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+      const day = d.getDay();
+      const diffToMon = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diffToMon + offsetWeeks * 7);
+      return d;
+    }
+
+    function getISOWeekInfo(mondayDate) {
+      const thu = new Date(mondayDate.getFullYear(), mondayDate.getMonth(), mondayDate.getDate() + 3);
+      const isoYear = thu.getFullYear();
+      const jan4 = new Date(isoYear, 0, 4);
+      const jan4Day = jan4.getDay() || 7;
+      const week1Mon = new Date(isoYear, 0, 4 - (jan4Day - 1));
+      const diffDays = Math.round((mondayDate - week1Mon) / 86400000);
+      const weekNum = Math.floor(diffDays / 7) + 1;
+      const key = `${isoYear}-W${String(weekNum).padStart(2, "0")}`;
+
+      const epochMon = new Date(2024, 0, 1);
+      const absWeekIdx = Math.round((mondayDate - epochMon) / (7 * 86400000));
+      const imageIdx = ((absWeekIdx % WEEK_IMAGES.length) + WEEK_IMAGES.length) % WEEK_IMAGES.length;
+
+      return { isoYear, weekNum, key, imageIdx };
+    }
+
+    function fmtDDMM(d) {
+      return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function getCurrentPeriodIndex(hour) {
+      if (hour >= 5 && hour < 12) return 0;
+      if (hour >= 12 && hour < 18) return 1;
+      if (hour >= 18 && hour <= 23) return 2;
+      return -1;
+    }
+
+    function autoResize(el) {
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    }
+
+    function buildCells() {
+      const frag = document.createDocumentFragment();
+      for (let r = 0; r < 3; r++) {
+        cellElements[r] = [];
+        for (let c = 0; c < 7; c++) {
+          const slot = document.createElement("div");
+          slot.className = "cell-slot";
+          slot.style.left = `${X_DIVS[c]}%`;
+          slot.style.width = `${X_DIVS[c + 1] - X_DIVS[c]}%`;
+          slot.style.top = `${Y_DIVS[r]}%`;
+          slot.style.height = `${Y_DIVS[r + 1] - Y_DIVS[r]}%`;
+
+          const glow = document.createElement("div");
+          glow.className = "cell-glow";
+
+          const display = document.createElement("div");
+          display.className = "cell-display moon-gradient-text";
+
+          const input = document.createElement("textarea");
+          input.className = "cell-input";
+          input.rows = 1;
+          input.spellcheck = false;
+          input.setAttribute("aria-label", `${PERIOD_NAMES[r]} ${DAY_NAMES[c]}`);
+
+          slot.addEventListener("click", () => {
+            if (!slot.classList.contains("editing")) {
+              slot.classList.add("editing");
+              autoResize(input);
+              input.focus();
+              const len = input.value.length;
+              input.setSelectionRange(len, len);
+            }
+          });
+
+          input.addEventListener("input", () => {
+            autoResize(input);
+            display.textContent = input.value;
+            const monday = getMondayOfWeek(new Date(), weekOffset);
+            const { key } = getISOWeekInfo(monday);
+            if (!store[key]) store[key] = {};
+            const cellKey = `${r}-${c}`;
+            const val = input.value;
+            if (val === "") {
+              delete store[key][cellKey];
+            } else {
+              store[key][cellKey] = val;
+            }
+            persistStore();
+            flashSaved();
+          });
+
+          input.addEventListener("blur", () => {
+            display.textContent = input.value;
+            slot.classList.remove("editing");
+          });
+
+          input.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+              input.blur();
+            }
+          });
+
+          slot.appendChild(glow);
+          slot.appendChild(display);
+          slot.appendChild(input);
+          frag.appendChild(slot);
+          cellElements[r][c] = { slot, display, input };
+        }
+      }
+      cellsLayer.appendChild(frag);
+    }
+
+    function setBackgroundImage(src, immediate = false) {
+      const currentEl = activeBg === "A" ? bgA : bgB;
+      const nextEl = activeBg === "A" ? bgB : bgA;
+
+      if (immediate || !currentEl.src) {
+        currentEl.setAttribute("data-src", src);
+        currentEl.src = src;
+        currentEl.classList.remove("hidden");
+        nextEl.classList.add("hidden");
+        return;
+      }
+
+      if (currentEl.getAttribute("data-src") === src) return;
+
+      nextEl.onload = () => {
+        nextEl.classList.remove("hidden");
+        currentEl.classList.add("hidden");
+        activeBg = activeBg === "A" ? "B" : "A";
+      };
+      nextEl.setAttribute("data-src", src);
+      nextEl.src = src;
+    }
+
+    function preloadAdjacentImages(imageIdx) {
+      const len = WEEK_IMAGES.length;
+      [WEEK_IMAGES[(imageIdx - 1 + len) % len], WEEK_IMAGES[(imageIdx + 1) % len]].forEach((s) => {
+        const img = new Image();
+        img.src = s;
+      });
+    }
+
+    function renderWeek(immediate = false) {
+      const now = new Date();
+      const monday = getMondayOfWeek(now, weekOffset);
+      const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+      const { weekNum, key, imageIdx } = getISOWeekInfo(monday);
+
+      weekLabel.textContent = `Tuần ${weekNum} · ${fmtDDMM(monday)} – ${fmtDDMM(sunday)}`;
+
+      setBackgroundImage(WEEK_IMAGES[imageIdx], immediate);
+      preloadAdjacentImages(imageIdx);
+
+      const weekData = store[key] || {};
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 7; c++) {
+          const { slot, display, input } = cellElements[r][c];
+          const val = weekData[`${r}-${c}`] || "";
+          slot.classList.remove("editing");
+          input.value = val;
+          display.textContent = val;
+        }
+      }
+
+      updateRealTimeUI();
+    }
+
+    function updateRealTimeUI() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      const isCurrentWeek = weekOffset === 0;
+
+      clockText.textContent = isCurrentWeek ? `${hh}:${mm} · Hôm nay` : `${hh}:${mm} · Về hôm nay`;
+      todayPill.classList.toggle("away", !isCurrentWeek);
+
+      const dayCol = (now.getDay() + 6) % 7;
+      const periodRow = getCurrentPeriodIndex(now.getHours());
+
+      if (isCurrentWeek) {
+        dayHighlight.style.left = `${X_DIVS[dayCol]}%`;
+        dayHighlight.style.width = `${X_DIVS[dayCol + 1] - X_DIVS[dayCol]}%`;
+        dayHighlight.classList.add("active");
+      } else {
+        dayHighlight.classList.remove("active");
+      }
+
+      if (isCurrentWeek && periodRow >= 0) {
+        periodHighlight.style.top = `${Y_DIVS[periodRow]}%`;
+        periodHighlight.style.height = `${Y_DIVS[periodRow + 1] - Y_DIVS[periodRow]}%`;
+        periodHighlight.classList.add("active");
+      } else {
+        periodHighlight.classList.remove("active");
+      }
+
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 7; c++) {
+          const isNow = isCurrentWeek && r === periodRow && c === dayCol;
+          cellElements[r][c].slot.classList.toggle("is-now", isNow);
+        }
+      }
+    }
+
+    document.getElementById("prevWeekBtn").addEventListener("click", () => {
+      weekOffset -= 1;
+      renderWeek();
+    });
+
+    document.getElementById("nextWeekBtn").addEventListener("click", () => {
+      weekOffset += 1;
+      renderWeek();
+    });
+
+    todayPill.addEventListener("click", () => {
+      if (weekOffset !== 0) {
+        weekOffset = 0;
+        renderWeek();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (document.activeElement && document.activeElement.tagName === "TEXTAREA") return;
+      if (e.key === "ArrowLeft") {
+        weekOffset -= 1;
+        renderWeek();
+      } else if (e.key === "ArrowRight") {
+        weekOffset += 1;
+        renderWeek();
+      } else if (e.key === "Home") {
+        weekOffset = 0;
+        renderWeek();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 7; c++) {
+          const { slot, input } = cellElements[r][c];
+          if (slot.classList.contains("editing")) autoResize(input);
+        }
+      }
+    });
+
+    buildCells();
+    renderWeek(true);
+    setInterval(updateRealTimeUI, 15000);
+  </script>
+</body>
+</html>
